@@ -1,1 +1,10 @@
+{
+  "appId": "org.neongram.app",
+  "appName": "NeonGram",
+  "webDir": "www",
+  "server": {
+    "url": "http://127.0.0.1:8000/app",
+    "cleartext": true
+  }
+}
 
