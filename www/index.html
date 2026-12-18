@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>NeonGram</title>
+  <style>
+    :root{--bg:#f4f5f7;--card:#fff;--blue:#2AABEE;--text:#0f172a;--sub:#64748b;--line:#eef2f6}
+    *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+    body{margin:0;background:#0b1120;display:flex;justify-content:center;height:100vh}
+    .phone{width:100%;max-width:430px;height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+    .topbar{background:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+    .title{font-size:19px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px}
+    .star{color:var(--blue)}
+    .search-wrap{background:#fff;padding:6px 12px 10px;border-bottom:1px solid var(--line)}
+    .search{width:100%;border:0;background:#f1f5f9;border-radius:12px;padding:9px 12px;font-size:14px;outline:none}
+    .scroll{flex:1;overflow:auto;padding-bottom:76px}
+    .chat-row{background:#fff;display:flex;gap:12px;padding:11px 16px;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
+    .av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0}
+    .chat-meta{flex:1;min-width:0}
+    .chat-top{display:flex;justify-content:space-between;font-size:15px;font-weight:600}
+    .chat-sub{color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+    .time{color:var(--sub);font-size:12px;font-weight:400}
+    .pill{border:1.5px solid var(--blue);color:var(--blue);background:#fff;border-radius:10px;padding:3px 9px;font-size:12px;font-weight:600}
+    .section{background:#fff;margin-top:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .item{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line);background:#fff;cursor:pointer;font-size:15px}
+    .item:last-child{border-bottom:0}
+    .item-left{display:flex;align-items:center;gap:12px}
+    .ico{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700}
+    .profile-head{background:#fff;padding:20px 16px;display:flex;flex-direction:column;align-items:center;border-bottom:1px solid var(--line)}
+    .profile-av{width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#0f172a,#38bdf8);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;margin-bottom:10px}
+    .hero-card{background:#fff;margin:12px;border-radius:16px;padding:18px;text-align:center}
+    .btn{width:100%;border:0;border-radius:12px;padding:12px;background:var(--blue);color:#fff;font-weight:600;font-size:15px;cursor:pointer;margin-top:8px}
+    .btn.sec{background:#e2e8f0;color:var(--text)}
+    .fab{position:absolute;right:16px;bottom:76px;width:52px;height:52px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:24px;box-shadow:0 6px 18px rgba(42,171,238,.35);cursor:pointer}
+    .nav{position:absolute;left:0;right:0;bottom:0;height:62px;background:rgba(255,255,255,.96);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr)}
+    .nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--sub);gap:3px;cursor:pointer}
+    .nav button.active{color:var(--blue);font-weight:600}
+    .sheet{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+    .sheet.open{display:flex}
+    .sheet-box{width:100%;max-width:430px;background:#fff;border-radius:20px 20px 0 0;padding:16px;max-height:80vh;overflow:auto}
+    .subpage{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:15;max-width:430px;margin:0 auto}
+    .subpage.open{display:flex}
+    .msg{background:#fff;padding:10px 12px;border-radius:14px;margin:8px 12px;max-width:82%}
+    .msg.me{background:#e3f4fd;margin-left:auto}
+    .composer{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid var(--line)}
+    .composer input{flex:1;border:1px solid #cbd5e1;border-radius:20px;padding:10px 14px;outline:none}
+  </style>
+</head>
+<body>
+<div class="phone">
+  <div class="topbar" id="topbar"></div>
+  <div class="search-wrap" id="searchWrap"><input class="search" id="searchInput" placeholder="Поиск чатов" oninput="render()" /></div>
+  <div class="scroll" id="content"></div>
+  <button class="fab" id="fab" onclick="openCreateChat()">✎</button>
+  <div class="nav">
+    <button id="tab-chats" class="active" onclick="switchTab('chats')"><span>💬</span><span>Чаты</span></button>
+    <button id="tab-contacts" onclick="switchTab('contacts')"><span>👥</span><span>Контакты</span></button>
+    <button id="tab-settings" onclick="switchTab('settings')"><span>⚙</span><span>Настройки</span></button>
+    <button id="tab-profile" onclick="switchTab('profile')"><span>🙂</span><span>Профиль</span></button>
+  </div>
+</div>
+
+<div class="subpage" id="subpage">
+  <div class="topbar">
+    <button class="pill" style="border:0;padding:4px 8px;font-size:15px" onclick="closeSubpage()">← Назад</button>
+    <div id="subTitle" style="font-weight:700"></div>
+    <div style="width:48px"></div>
+  </div>
+  <div class="scroll" id="subBody"></div>
+  <div class="composer" id="composer" style="display:none">
+    <input id="msgText" placeholder="Сообщение..." />
+    <button class="pill" style="background:var(--blue);color:#fff;padding:0 14px" onclick="sendChatMsg()">➤</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet-box" id="sheetBox"></div>
+</div>
+
+<script>
+const DEFAULT_API = window.location.origin.startsWith("http") ? "" : "http://127.0.0.1:8000";
+let API_BASE = localStorage.getItem("neongram_api_base") ?? DEFAULT_API;
+let S = null, tab = "chats", uid = 1, activeChat = null;
+
+function apiUrl(path){
+  return `${API_BASE}${path}`;
+}
+
+async function loadState(){
+  const r = await fetch(apiUrl(`/state?user_id=${uid}`));
+  S = await r.json();
+  uid = S.user.id;
+  render();
+}
+
+function switchTab(t){
+  tab = t;
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.id === "tab-" + t));
+  render();
+}
+
+function render(){
+  if(!S){
+    document.getElementById("topbar").innerHTML = `<div class="title">NeonGram <span class="star">★</span></div><span class="pill" onclick="openApiSheet()">Сервер</span>`;
+    document.getElementById("content").innerHTML = `<div class="hero-card"><b>Нет связи с сервером</b><div style="color:var(--sub);margin-top:6px">Адрес: ${API_BASE || "текущий хост"}</div><button class="btn" onclick="openApiSheet()">Указать адрес сервера</button></div>`;
+    return;
+  }
+  const u = S.user;
+  const top = document.getElementById("topbar");
+  const sw = document.getElementById("searchWrap");
+  const fab = document.getElementById("fab");
+  const el = document.getElementById("content");
+
+  if(tab === "chats"){
+    top.innerHTML = `<div class="title">NeonGram <span class="star">★</span></div><div style="color:var(--sub);font-size:13px">@${u.username}</div>`;
+    sw.style.display = "block";
+    fab.style.display = "block";
+    const q = (document.getElementById("searchInput").value || "").toLowerCase();
+    const list = S.chats.filter(c => c.title.toLowerCase().includes(q));
+    el.innerHTML = list.map(c => `
+      <div class="chat-row" onclick="openChat(${c.id}, '${c.title.replace(/'/g,"")}')">
+        <div class="av">${c.title[0]}</div>
+        <div class="chat-meta">
+          <div class="chat-top"><span>${c.title} ${c.is_verified ? '<span style="color:var(--blue)">✔</span>' : ''}</span><span class="time">16:21</span></div>
+          <div class="chat-sub">${c.chat_type === "miniapp" ? "Вы разрешили этому мини-приложению..." : "Открыть переписку"}</div>
+        </div>
+        ${c.chat_type === "miniapp" ? '<span class="pill">Открыть</span>' : '<span style="color:#16a34a;font-size:12px">✓✓</span>'}
+      </div>`).join("");
+  } else if(tab === "contacts"){
+    top.innerHTML = `<div class="title">Контакты</div><button class="pill" onclick="openRegSheet()">+ Добавить</button>`;
+    sw.style.display = "none"; fab.style.display = "none";
+    el.innerHTML = `
+      <div class="hero-card">
+        <div style="font-size:48px">🕵️</div>
+        <div style="font-weight:700;font-size:18px;margin-top:8px">Аккаунты в NeonGram</div>
+        <div style="color:var(--sub);font-size:13px;margin-top:4px">Переключайся между профилями или создай новый</div>
+        <button class="btn" onclick="openRegSheet()">+ Новый контакт / аккаунт</button>
+      </div>
+      <div class="section">${S.users.map(x => `
+        <div class="item" onclick="uid=${x.id};loadState();switchTab('chats')">
+          <div class="item-left"><div class="av" style="width:36px;height:36px;font-size:14px">${x.first_name[0]}</div><div><b>${x.first_name}</b><div style="font-size:12px;color:var(--sub)">@${x.username}</div></div></div>
+          <span class="pill">${x.id===uid ? "Активен" : "Войти"}</span>
+        </div>`).join("")}</div>`;
+  } else if(tab === "settings"){
+    top.innerHTML = `<div class="title">Настройки</div><span class="pill" onclick="openAdminSheet()">Админка</span>`;
+    sw.style.display = "none"; fab.style.display = "none";
+    el.innerHTML = `
+      <div class="section">
+        <div class="item" onclick="openPremiumPage()"><div class="item-left"><div class="ico" style="background:#8b5cf6">★</div><span>NeonGram Premium</span></div><span>›</span></div>
+        <div class="item" onclick="openStarsPage()"><div class="item-left"><div class="ico" style="background:#f59e0b">★</div><span>Звёзды NeonGram</span></div><span style="color:var(--blue);font-weight:600">${u.stars_balance}</span></div>
+        <div class="item" onclick="openGramPage()"><div class="item-left"><div class="ico" style="background:#0ea5e9">◆</div><span>Мой GRAM</span></div><span style="color:var(--blue);font-weight:600">${u.gram_balance}</span></div>
+        <div class="item" onclick="openBusinessPage()"><div class="item-left"><div class="ico" style="background:#ec4899">B</div><span>NeonGram для бизнеса</span></div><span>›</span></div>
+        <div class="item" onclick="openGiftSheet()"><div class="item-left"><div class="ico" style="background:#10b981">🎁</div><span>Отправить подарок</span></div><span>›</span></div>
+        <div class="item" onclick="openApiSheet()"><div class="item-left"><div class="ico" style="background:#334155">🌐</div><span>Адрес сервера (API)</span></div><span style="font-size:12px;color:var(--sub)">${API_BASE || "local"}</span></div>
+      </div>`;
+  } else {
+    top.innerHTML = `<div class="title">Профиль</div><span class="pill" onclick="openAdminSheet()">Сервер</span>`;
+    sw.style.display = "none"; fab.style.display = "none";
+    el.innerHTML = `
+      <div class="profile-head">
+        <div class="profile-av">${u.first_name[0]}</div>
+        <div style="font-size:20px;font-weight:700">${u.first_name} ${u.is_verified ? '<span style="color:var(--blue)">★</span>' : ''}</div>
+        <div style="color:var(--sub);font-size:13px;margin-top:4px">@${u.username} · ★ ${u.stars_balance} · ◆ ${u.gram_balance}</div>
+      </div>
+      <div class="section">
+        <div class="item" onclick="openStarsPage()"><span>История звёзд и операций</span><span>›</span></div>
+        <div class="item" onclick="openRegSheet()"><span>Создать / сменить аккаунт</span><span>›</span></div>
+        <div class="item" onclick="openAdminSheet()"><span>Начислить звёзды / GRAM / бейдж</span><span>›</span></div>
+      </div>`;
+  }
+}
+
+async function openChat(id, title){
+  activeChat = id;
+  document.getElementById("subTitle").textContent = title;
+  document.getElementById("composer").style.display = "flex";
+  document.getElementById("subpage").classList.add("open");
+  const r = await fetch(apiUrl(`/chats/${id}/messages`));
+  const d = await r.json();
+  document.getElementById("subBody").innerHTML = d.messages.map(m =>
+    `<div class="msg ${m.sender_id===uid?'me':''}"><b>${m.sender_name}</b><div>${m.body}</div><div style="font-size:11px;color:var(--sub)">${m.created_at}</div></div>`
+  ).join("");
+}
+
+async function sendChatMsg(){
+  const inp = document.getElementById("msgText");
+  const body = inp.value.trim();
+  if(!body || !activeChat) return;
+  inp.value = "";
+  await fetch(apiUrl(`/chats/${activeChat}/messages`),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:uid,body})});
+  openChat(activeChat, document.getElementById("subTitle").textContent);
+}
+
+function openSub(title, html){
+  activeChat = null;
+  document.getElementById("composer").style.display = "none";
+  document.getElementById("subTitle").textContent = title;
+  document.getElementById("subBody").innerHTML = html;
+  document.getElementById("subpage").classList.add("open");
+}
+function closeSubpage(){ document.getElementById("subpage").classList.remove("open"); activeChat = null; }
+function openSheet(html){ document.getElementById("sheetBox").innerHTML = html; document.getElementById("sheet").classList.add("open"); }
+function closeSheet(){ document.getElementById("sheet").classList.remove("open"); }
+
+function openStarsPage(){
+  openSub("Звёзды NeonGram", `
+    <div class="hero-card"><div style="font-size:36px">⭐ ${S.user.stars_balance}</div><button class="btn" onclick="adminBalance('STARS',500)">+500 звёзд (сервер)</button></div>
+    <div class="section">${S.ledger.map(x=>`<div class="item"><span>${x.source}</span><b style="color:var(--blue)">${x.amount>0?'+':''}${x.amount} ${x.currency}</b></div>`).join("")}</div>`);
+}
+function openGramPage(){
+  const usd = (S.user.gram_balance * 1.344).toFixed(2);
+  openSub("Баланс GRAM", `<div class="hero-card"><div style="font-size:46px">💎</div><div style="font-size:32px;font-weight:700">${S.user.gram_balance}</div><div style="color:var(--sub)">~$${usd}</div><button class="btn" onclick="adminBalance('GRAM',5)">+5 GRAM (сервер)</button></div>`);
+}
+function openPremiumPage(){
+  openSub("NeonGram Premium", `<div class="hero-card"><b>Статус: ${S.user.is_premium ? "Активен" : "Выключен"}</b><div style="color:var(--sub);margin-top:6px">Темы, бейджи и быстрые функции</div><button class="btn" onclick="toggleBadge()">Переключить Premium и ✔</button></div>`);
+}
+function openBusinessPage(){
+  openSub("NeonGram для бизнеса", `<div class="hero-card"><b>Бизнес-инструменты</b><div style="color:var(--sub);margin-top:6px">Теги чатов, быстрые ответы и витрина подарков</div></div>`);
+}
+function openGiftSheet(){
+  openSheet(`<b>Отправить подарок</b>` + S.gifts.map(g => `
+    <div class="item"><div><b>${g.title}</b><div style="font-size:12px;color:var(--sub)">${g.rarity} · ${g.price_stars} ★</div></div>
+    <button class="pill" onclick="buyGift(${g.id})">${g.owner_id===uid?'Куплен':'Купить'}</button></div>`).join(""));
+}
+function openAdminSheet(){
+  openSheet(`<b>Админка (@${S.user.username})</b>
+    <button class="btn" onclick="adminBalance('STARS',500);closeSheet()">+500 Звёзд</button>
+    <button class="btn" onclick="adminBalance('GRAM',5);closeSheet()">+5 GRAM</button>
+    <button class="btn sec" onclick="toggleBadge();closeSheet()">Переключить ✔ / Premium</button>`);
+}
+function openApiSheet(){
+  openSheet(`<b>Адрес сервера (API_BASE)</b>
+    <input id="apiInp" class="search" style="margin-top:10px" value="${API_BASE}" placeholder="http://127.0.0.1:8000" />
+    <button class="btn" onclick="saveApi()">Сохранить и обновить</button>
+    <button class="btn sec" onclick="resetApi()">Сбросить на 127.0.0.1:8000</button>`);
+}
+function saveApi(){
+  API_BASE = document.getElementById("apiInp").value.trim().replace(/\/+$/,"");
+  localStorage.setItem("neongram_api_base", API_BASE);
+  closeSheet();
+  loadState().catch(()=>render());
+}
+function resetApi(){
+  API_BASE = "http://127.0.0.1:8000";
+  localStorage.setItem("neongram_api_base", API_BASE);
+  closeSheet();
+  loadState().catch(()=>render());
+}
+function openCreateChat(){
+  openSheet(`<b>Новый чат / канал</b>
+    <input id="nt" class="search" style="margin-top:10px" placeholder="Название" />
+    <button class="btn" onclick="createChat()">Создать</button>`);
+}
+function openRegSheet(){
+  openSheet(`<b>Новый аккаунт</b>
+    <input id="rn" class="search" style="margin-top:10px" placeholder="Имя" />
+    <input id="ru" class="search" style="margin-top:8px" placeholder="username без @" />
+    <button class="btn" onclick="regUser()">Создать / войти</button>`);
+}
+
+async function adminBalance(currency, delta){
+  await fetch(apiUrl("/admin/balance"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:uid,currency,delta})});
+  await loadState();
+  if(currency==="STARS") openStarsPage(); else openGramPage();
+}
+async function toggleBadge(){ await fetch(apiUrl("/admin/badge"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:uid})}); await loadState(); }
+async function buyGift(gift_id){
+  const r = await fetch(apiUrl("/gifts/buy"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:uid,gift_id})});
+  const d = await r.json();
+  if(d.error){ alert(d.error); return; }
+  S = d; closeSheet(); render();
+}
+async function createChat(){
+  const title = document.getElementById("nt").value.trim();
+  if(!title) return;
+  await fetch(apiUrl("/chats/create"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:uid,title,chat_type:"group"})});
+  closeSheet(); await loadState();
+}
+async function regUser(){
+  const first_name = document.getElementById("rn").value.trim();
+  const username = document.getElementById("ru").value.trim();
+  if(!first_name || !username) return;
+  const r = await fetch(apiUrl("/auth/register"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({first_name,username})});
+  const d = await r.json();
+  if(d.error){ alert(d.error); return; }
+  uid = d.user.id; S = d; closeSheet(); render();
+}
+loadState().catch(()=>render());
+</script>
+</body>
+  </html>
+  
